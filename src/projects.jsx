@@ -135,20 +135,23 @@ export function ProjectView({ hub, project, areasById, onBack, onOpenCard, onEdi
     <section className={`view project layout-${layout}`} aria-label={project.name} style={projectStyle(project, area)}>
       <header className="proj-header">
         <button className="back" onClick={onBack}><Icon name="left" size={18} />Projects</button>
-        {/* the area's folder tab, sitting on the folder's top edge */}
-        <div className="project-area-row" style={areaStyle(area)}>
-          <p className="project-area area-tab">{area && areaIcon(area) && <Icon name={areaIcon(area)} size={14} />}{area?.name || 'No area'}{project.archived ? ', archived' : ''}</p>
-        </div>
         <div className="project-title-row">
           <div>
-            <h1><ProjectIcon project={project} size={30} />{project.name}</h1>
-            <SpendPill hub={hub} project={project} onOpen={onOpenSpending} />
+            {/* the area pill sits after the title, and wraps above it when the name needs the whole line */}
+            <div className="project-title-line">
+              <h1><ProjectIcon project={project} size={30} />{project.name}</h1>
+              <div className="project-area-row" style={areaStyle(area)}>
+                <p className="project-area area-tab">{area && areaIcon(area) && <Icon name={areaIcon(area)} size={14} />}{area?.name || 'No area'}{project.archived ? ', archived' : ''}</p>
+              </div>
+            </div>
+            {/* with a budget, the Budget section below already shows spent against it */}
+            {!hasBudget && <SpendPill hub={hub} project={project} onOpen={onOpenSpending} />}
           </div>
           <div className="project-tools">
-            <div className="seg seg-small" role="radiogroup" aria-label="Layout">
-              <button role="radio" aria-checked={layout === 'board'} onClick={() => setLayout('board')}><Icon name="board" size={16} />Board</button>
-              <button role="radio" aria-checked={layout === 'list'} onClick={() => setLayout('list')}><Icon name="list" size={16} />List</button>
-            </div>
+            {/* one icon that shows the layout you'd switch to */}
+            {layout === 'board'
+              ? <button className="icon-btn" onClick={() => setLayout('list')} aria-label="Show as list" title="Show as list"><Icon name="list" /></button>
+              : <button className="icon-btn" onClick={() => setLayout('board')} aria-label="Show as board" title="Show as board"><Icon name="board" /></button>}
             <button className="icon-btn" onClick={onEditProject} aria-label="Project settings"><Icon name="more" /></button>
           </div>
         </div>

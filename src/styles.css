@@ -2856,3 +2856,48 @@ p.project-area.area-tab { display: inline-flex; padding: 4px 12px; border-radius
 /* "< Back to home" sits above the header of every page except Home */
 .back-home { display: block; margin: 0 0 var(--s2); padding: 4px 0; font-size: var(--text-xs); font-weight: 500; color: var(--ink-soft); }
 .back-home:hover { color: var(--ink); }
+
+/* ---------- section headings: one style everywhere ----------
+   Section names (To sort, Next 2 weeks, All projects, Groceries, Recipes, Checklists, Budget) match the
+   quadrant names: display serif, 28px (24px under 900px), with the highlighter stroke.
+   Date titles (Thursday 12 November, November 2026) are the same size but stay plain. */
+.tray-head h2, .glance-title.projects-all-title, .due-strip-wrap .strip-label, .m-h2, .plists-title, .cal-sub h2, .m-month-name {
+  font-family: var(--font-display); font-weight: 400; font-size: var(--text-3xl); line-height: 1.1; letter-spacing: 0; color: var(--ink);
+}
+@media (max-width: 899px) {
+  .tray-head h2, .glance-title.projects-all-title, .due-strip-wrap .strip-label, .m-h2, .plists-title, .cal-sub h2, .m-month-name { font-size: var(--text-2xl); }
+}
+.tray-head .hl-text, .glance-title.projects-all-title, .due-strip-wrap .strip-label, .meals .m-h2 {
+  --hl-c: color-mix(in srgb, var(--hl) var(--hl-mix, 100%), transparent);
+  width: fit-content;
+  background-image: linear-gradient(to bottom, transparent 52%, var(--hl-c) 52%, var(--hl-c) 92%, transparent 92%);
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+  padding-inline: 0.14em; margin-inline-start: -0.14em;
+}
+.due-strip-wrap .strip-label { margin-bottom: var(--s4); }
+
+/* ---------- today marker: a filled badge on the date number ----------
+   The thin highlighter stroke read as a grey smudge on small numbers, mostly in dark mode. */
+.content .day[data-today] .day-num, .content .month-cell[data-today] .cell-num, .content .strip-day[data-today] .strip-num,
+.content .day-pick[data-today] .day-pick-num, .content .day-pick[aria-checked="true"][data-today] .day-pick-num, .content .ml-day[data-today] .ml-dnum {
+  display: inline-block; width: auto; height: auto; padding: 0.06em 0.26em; margin: 0;
+  background: var(--pink); background-image: none; color: var(--on-pink); border-radius: var(--radius-sm);
+}
+.content .ml-day[data-today] .ml-dnum { background: var(--peach); color: var(--on-peach); }
+
+/* ---------- project page header: area pill after the title ----------
+   The pill follows the project name on the same line; wrap-reverse sends it above the name when the name needs the line. */
+.project-title-line { display: flex; flex-wrap: wrap-reverse; align-items: center; gap: var(--s2) var(--s3); min-width: 0; }
+.project-title-line .project-area-row, .project-title-line .project-area { margin: 0; }
+.project-title-line .project-area { white-space: nowrap; }
+/* phones: the pill always sits above the name, with the layout and settings icons on its row */
+@media (max-width: 699px) {
+  .proj-header { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--s2); }
+  .proj-header > .back { grid-column: 1 / -1; justify-self: start; }
+  .proj-header > .project-title-row { display: contents; }
+  .proj-header .project-title-row > div:first-child { grid-column: 1 / -1; grid-row: 2; }
+  .proj-header .project-tools { grid-column: 2; grid-row: 2; align-self: start; gap: 0; }
+  .proj-header .project-tools .icon-btn { width: var(--control-md); height: var(--control-md); }
+  .project-title-line { flex-direction: column-reverse; flex-wrap: nowrap; align-items: flex-start; gap: 0; }
+  .project-title-line .project-area-row { min-height: var(--control-md); display: flex; align-items: center; }
+}

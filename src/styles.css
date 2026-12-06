@@ -2876,15 +2876,6 @@ p.project-area.area-tab { display: inline-flex; padding: 4px 12px; border-radius
 }
 .due-strip-wrap .strip-label { margin-bottom: var(--s4); }
 
-/* ---------- today marker: a filled badge on the date number ----------
-   The thin highlighter stroke read as a grey smudge on small numbers, mostly in dark mode. */
-.content .day[data-today] .day-num, .content .month-cell[data-today] .cell-num, .content .strip-day[data-today] .strip-num,
-.content .day-pick[data-today] .day-pick-num, .content .day-pick[aria-checked="true"][data-today] .day-pick-num, .content .ml-day[data-today] .ml-dnum {
-  display: inline-block; width: auto; height: auto; padding: 0.06em 0.26em; margin: 0;
-  background: var(--pink); background-image: none; color: var(--on-pink); border-radius: var(--radius-sm);
-}
-.content .ml-day[data-today] .ml-dnum { background: var(--peach); color: var(--on-peach); }
-
 /* ---------- project page header: area pill after the title ----------
    The pill follows the project name on the same line; wrap-reverse sends it above the name when the name needs the line. */
 .project-title-line { display: flex; flex-wrap: wrap-reverse; align-items: center; gap: var(--s2) var(--s3); min-width: 0; }

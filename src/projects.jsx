@@ -122,6 +122,9 @@ export function ProjectView({ hub, project, areasById, onBack, onOpenCard, onEdi
 
   const hasLists = listsOf(hub.data.settings, project.id).length > 0;
   const hasBudget = project.budget > 0;
+  // the spending card shows with a budget or as soon as something is logged against the project
+  const hasSpending = liveExpenses(hub.data.money).some((x) => x.projectId === project.id);
+  const showSpend = hasBudget || hasSpending;
 
   const addCard = (section, title) => {
     const list = bySection[section] || [];
@@ -132,7 +135,7 @@ export function ProjectView({ hub, project, areasById, onBack, onOpenCard, onEdi
   };
 
   return (
-    <section className={`view project layout-${layout}`} aria-label={project.name} style={projectStyle(project, area)}>
+    <section className={`view project layout-${layout}`} aria-label={project.name} style={area ? areaStyle(area) : projectStyle(project)}>
       <header className="proj-header">
         <button className="back" onClick={onBack}><Icon name="left" size={18} />Projects</button>
         <div className="project-title-row">
@@ -144,8 +147,6 @@ export function ProjectView({ hub, project, areasById, onBack, onOpenCard, onEdi
                 <p className="project-area area-tab">{area && areaIcon(area) && <Icon name={areaIcon(area)} size={14} />}{area?.name || 'No area'}{project.archived ? ', archived' : ''}</p>
               </div>
             </div>
-            {/* with a budget, the Budget section below already shows spent against it */}
-            {!hasBudget && <SpendPill hub={hub} project={project} onOpen={onOpenSpending} />}
           </div>
           <div className="project-tools">
             {/* one icon that shows the layout you'd switch to */}
@@ -157,7 +158,7 @@ export function ProjectView({ hub, project, areasById, onBack, onOpenCard, onEdi
         </div>
       </header>
 
-      <div className={`proj-body${hasLists || hasBudget ? ' has-side' : ''}`}>
+      <div className={`proj-body${hasLists || showSpend ? ' has-side' : ''}`}>
         <div className="proj-main">
           {layout === 'board' ? (
             <Board hub={hub} project={project} bySection={bySection} onOpenCard={onOpenCard} onAdd={addCard} />
@@ -165,9 +166,9 @@ export function ProjectView({ hub, project, areasById, onBack, onOpenCard, onEdi
             <ListLayout hub={hub} project={project} bySection={bySection} area={area} onOpenCard={onOpenCard} onAdd={addCard} />
           )}
         </div>
-        {(hasLists || hasBudget) && (
+        {(hasLists || showSpend) && (
           <div className="proj-side">
-            {hasBudget && <ProjectBudget hub={hub} project={project} onOpenSpending={onOpenSpending} onLogSpending={onLogSpending} />}
+            {showSpend && <ProjectBudget hub={hub} project={project} onOpenSpending={onOpenSpending} onLogSpending={onLogSpending} />}
             {hasLists && <ProjectLists hub={hub} project={project} onOpenCard={onOpenCard} />}
           </div>
         )}
@@ -178,7 +179,7 @@ export function ProjectView({ hub, project, areasById, onBack, onOpenCard, onEdi
 
 // The project's budget. It's the same budget and spending the Budgeting page shows for this
 // project, so anything logged here appears there too, and the other way round.
-// '' or 0 removes the budget, which hides the panel.
+// '' or 0 removes the budget; the card stays while there is spending, as plain "spent" without a bar.
 function setBudget(hub, project, value) {
   const n = Number(String(value).replace(/[^\d.]/g, ''));
   const cur = hub.data.settings.projects.find((x) => x.id === project.id) || project;
@@ -192,12 +193,13 @@ function ProjectBudget({ hub, project, onOpenSpending, onLogSpending }) {
     .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
   const cats = Object.fromEntries(liveCategories(hub.data.money).map((c) => [c.id, c]));
   const spent = xs.reduce((s, x) => s + sgdOf(x), 0);
-  const left = project.budget - spent;
+  const budgeted = project.budget > 0;
+  const left = budgeted ? project.budget - spent : 0;
   const commit = () => { setEditing(false); setBudget(hub, project, value); };
   return (
     <section className="pbudget" aria-labelledby={`pbudget-${project.id}`}>
       <div className="plists-head">
-        <h2 id={`pbudget-${project.id}`} className="plists-title"><span className="hl-text">Budget</span></h2>
+        <h2 id={`pbudget-${project.id}`} className="plists-title"><span className="hl-text">{budgeted ? 'Budget' : 'Spending'}</span></h2>
         <button className="text-btn small" onClick={onOpenSpending}>See all</button>
       </div>
       <div className="plist pbudget-card">
@@ -207,14 +209,18 @@ function ProjectBudget({ hub, project, onOpenSpending, onLogSpending }) {
             <input className="pbudget-input" autoFocus inputMode="decimal" value={value} aria-label="Budget in Singapore dollars, empty to remove"
               onChange={(e) => setValue(e.target.value.replace(/[^\d.]/g, ''))} onBlur={commit}
               onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); commit(); } if (e.key === 'Escape') setEditing(false); }} />
-          ) : (
+          ) : budgeted ? (
             <button className="pbudget-of" onClick={() => { setValue(String(project.budget)); setEditing(true); }} title="Change the budget">
               of {money(project.budget)}
             </button>
+          ) : (
+            <button className="pbudget-of" onClick={() => { setValue(''); setEditing(true); }} title="Set a budget">
+              spent · set budget
+            </button>
           )}
         </div>
-        <span className="plist-bar" data-over={left < 0 || undefined} aria-hidden="true"><span style={{ width: `${Math.min(100, (spent / project.budget) * 100)}%` }} /></span>
-        <p className={`pbudget-left${left < 0 ? ' m-over' : ''}`}>{left < 0 ? `${money(-left)} over` : `${money(left)} left`}</p>
+        {budgeted && <span className="plist-bar" data-over={left < 0 || undefined} aria-hidden="true"><span style={{ width: `${Math.min(100, (spent / project.budget) * 100)}%` }} /></span>}
+        {budgeted && <p className={`pbudget-left${left < 0 ? ' m-over' : ''}`}>{left < 0 ? `${money(-left)} over` : `${money(left)} left`}</p>}
         {xs.length > 0 && (
           <ul className="pbudget-list">
             {xs.slice(0, 4).map((x) => (
@@ -232,21 +238,6 @@ function ProjectBudget({ hub, project, onOpenSpending, onLogSpending }) {
         <button className="inline-add pbudget-log" onClick={() => onLogSpending?.()}><Icon name="plus" size={16} /><span>Log spending</span></button>
       </div>
     </section>
-  );
-}
-
-// A small money line under the project title: spent so far, against the budget if there is one.
-function SpendPill({ hub, project, onOpen }) {
-  const xs = liveExpenses(hub.data.money).filter((x) => x.projectId === project.id);
-  if (!onOpen || (!xs.length && !project.budget)) return null;
-  const spent = xs.reduce((s, x) => s + sgdOf(x), 0);
-  const over = project.budget && spent > project.budget;
-  return (
-    <button className="spend-pill" data-over={over || undefined} onClick={onOpen}>
-      <Icon name="wallet" size={16} />
-      <span>{project.budget ? <>{money(spent)} <span className="spend-of">of {money(project.budget, 'SGD', { compact: true })}</span></> : <>{money(spent)} spent</>}</span>
-      {project.budget ? <span className="spend-bar" aria-hidden="true"><span style={{ width: `${Math.min(100, (spent / project.budget) * 100)}%` }} /></span> : null}
-    </button>
   );
 }
 
@@ -403,7 +394,7 @@ function ListLayout({ hub, project, bySection, area, onOpenCard, onAdd }) {
             ) : (
               <ul className="entries">
                 {list.map((c) => (
-                  <li key={c.id} className="entry" data-done={c.done || undefined} data-kind={c.kind || 'task'} style={projectStyle(project, area)}>
+                  <li key={c.id} className="entry" data-done={c.done || undefined} data-kind={c.kind || 'task'} style={area ? areaStyle(area) : projectStyle(project)}>
                     <Mark entry={asEntry(c)} onToggle={hub.toggleDone} />
                     <button className="entry-body" onClick={() => onOpenCard(c.id)}>
                       <span className="entry-title">{c.title}</span>

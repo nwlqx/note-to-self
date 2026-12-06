@@ -25,6 +25,15 @@ export function ProjectLists({ hub, project, onOpenCard }) {
     try { localStorage.setItem(COLLAPSE_KEY, JSON.stringify(next)); } catch { /* ignore */ }
   };
 
+  const [adding, setAdding] = useState(false);
+  const [newName, setNewName] = useState('');
+  const addNew = () => {
+    const name = newName.trim();
+    setAdding(false);
+    setNewName('');
+    if (name) addChecklist(hub, project, name);
+  };
+
   const listsRef = useRef(lists);
   listsRef.current = lists;
   // Drag items within a list or across lists. Zones are "list:<id>".
@@ -53,7 +62,15 @@ export function ProjectLists({ hub, project, onOpenCard }) {
     <section className="plists" aria-labelledby={`plists-${project.id}`}>
       <div className="plists-head">
         <h2 id={`plists-${project.id}`} className="plists-title"><span className="hl-text">Checklists</span></h2>
+        <button className="text-btn small" onClick={() => setAdding(true)}><Icon name="plus" size={14} />New Checklist</button>
       </div>
+      {adding && (
+        <div className="inline-add-form">
+          <input autoFocus value={newName} placeholder="Checklist name, e.g. Packing" aria-label="New checklist name"
+            onChange={(e) => setNewName(e.target.value)} onBlur={addNew}
+            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addNew(); } if (e.key === 'Escape') { e.stopPropagation(); setNewName(''); setAdding(false); } }} />
+        </div>
+      )}
       {lists.map((l) => (
         <ListBlock key={l.id} hub={hub} list={l} collapsed={!!collapsed[l.id]} onCollapse={(v) => setCollapsed(l.id, v)}
           drag={drag} onPointerDown={onPointerDown} rowsFor={rowsFor} onOpenCard={onOpenCard} />

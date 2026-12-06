@@ -11,6 +11,7 @@ import { MoneyPage, ExpenseSheet, BillSheet, BudgetsSheet, CurrenciesSheet, Spen
 import { BuySheet } from './buyview.jsx';
 import { billEntries } from './money.js';
 import { MealsPage, MealSheet, RecipeSheet } from './mealsview.jsx';
+import { QuickNote, NotebooksView, saveDraft, draftHasInk } from './ink.jsx';
 import { TodoPeek, CalendarPeek, MealsPeek, MoneyPeek } from './peeks.jsx';
 
 function SyncNote({ hub }) {
@@ -42,13 +43,20 @@ function SyncNote({ hub }) {
   return <span className="sync" role="status">{map[status.state]}</span>;
 }
 
+// e-ink mode for the reMarkable (open the app with ?eink): fewer pages, no hover, handwriting.
+const EINK = typeof location !== 'undefined' && new URLSearchParams(location.search).has('eink');
+
 const TABS = [
   { id: 'todo', label: 'Home', icon: 'home' },
   { id: 'calendar', label: 'Calendar', icon: 'calendar' },
   { id: 'projects', label: 'Projects', icon: 'folder' },
+  { id: 'notebooks', label: 'Notebooks', icon: 'book' },
   { id: 'money', label: 'Budgeting', icon: 'wallet' },
   { id: 'meals', label: 'Meals', icon: 'utensils' },
 ];
+const NAV = EINK
+  ? [...TABS.slice(0, 2), { id: 'note', label: 'Quick note', icon: 'pencil' }, TABS[2]]
+  : TABS;
 
 // Preview only: flip between a brand-new, empty app and one full of sample data.
 function PreviewToggle({ hub, onSwitch }) {
@@ -66,6 +74,11 @@ function PreviewToggle({ hub, onSwitch }) {
 export default function App() {
   const hub = useHub();
   const theme = useTheme();
+  const [justSaved, setJustSaved] = useState(false);
+  useEffect(() => {
+    document.documentElement.toggleAttribute('data-eink', EINK);
+    if (EINK) document.documentElement.setAttribute('data-theme', 'light'); // e-ink is always light
+  }, []);
   const [view, setView] = useState({ name: 'todo' });
   const [weekStart, setWeekStart] = useState(() => startOfWeek(todayKey()));
   const [month, setMonth] = useState(() => todayKey().slice(0, 8) + '01');
@@ -175,7 +188,7 @@ export default function App() {
       <PreviewToggle hub={hub} onSwitch={() => { setSetupActive(false); setSetupDone(false); setSheet(null); setView({ name: 'todo' }); }} />
       <nav className="rail" aria-label="Views">
         <ul className="dock">
-          {TABS.map((t) => {
+          {NAV.map((t) => {
             const tab = (
               <button className="tab" aria-current={tabFor === t.id ? 'page' : undefined} aria-label={t.label}
                 onClick={() => { setView({ name: t.id }); window.scrollTo(0, 0); }}>
@@ -184,7 +197,7 @@ export default function App() {
             );
             return (
               <li key={t.id}>
-                {t.id === 'projects' ? (
+                {EINK ? tab : t.id === 'projects' ? (
                   <ProjectsPeek projects={projects} items={hub.data.items.items} settings={settings} areasById={areasById} currentId={currentProject?.id}
                     onOpen={(id) => { setView({ name: 'project', id }); window.scrollTo(0, 0); }}
                     onAll={() => { setView({ name: 'projects' }); window.scrollTo(0, 0); }}>
@@ -225,14 +238,16 @@ export default function App() {
               </button>
             </div>
           )}
-          <button className="add-btn" onClick={() => setAddOpen(!addOpen)} aria-expanded={addOpen} aria-haspopup="menu" aria-label="Add">
+          <button className="add-btn" onClick={EINK
+            ? () => { if (view.name === 'note' && draftHasInk()) { saveDraft(); setJustSaved(true); setTimeout(() => setJustSaved(false), 2500); } else { setView({ name: 'note' }); setJustSaved(false); window.scrollTo(0, 0); } }
+            : () => setAddOpen(!addOpen)} aria-expanded={addOpen} aria-haspopup="menu" aria-label={EINK ? (view.name === 'note' ? 'Save note' : 'New quick note') : 'Add'}>
             <Icon name={addOpen ? 'close' : 'plus'} /><span className="add-label">Add</span>
           </button>
         </div>
       </nav>
 
 
-      <main ref={mainRef} data-page={currentProject ? 'project' : view.name} className={`content${currentProject || ['todo', 'calendar', 'projects', 'money', 'meals'].includes(view.name) ? ' content-wide' : ''}`}>
+      <main ref={mainRef} data-page={currentProject ? 'project' : view.name} className={`content${currentProject || ['todo', 'calendar', 'projects', 'notebooks', 'money', 'meals', 'note'].includes(view.name) ? ' content-wide' : ''}`}>
         <div className="topbar" ref={barRef}>
           <SyncNote hub={hub} />
           <button className="icon-btn round" onClick={theme.toggle} aria-label={theme.isDark ? 'Switch to light mode' : 'Switch to dark mode'}
@@ -243,6 +258,8 @@ export default function App() {
 
         {view.name !== 'todo' && !currentProject && <button className="back-home" onClick={go('todo')}>&lt; Back to home</button>}
 
+        {view.name === 'note' && <QuickNote projects={projects} saved={justSaved} />}
+        {view.name === 'notebooks' && <NotebooksView projects={projects} />}
         {view.name === 'todo' && (
           <TodoView hub={hub} areas={activeAreas} areasById={areasById} projects={projects} onOpenCard={openCard}
             onNewTask={(defaults) => setSheet({ type: 'card', defaults })}

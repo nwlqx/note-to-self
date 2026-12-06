@@ -38,7 +38,7 @@ export function ProjectsOverview({ hub, areas, projects, entries, areasById, onO
                 <p className="month-empty">No projects yet</p>
               )}
               <ul className="project-list">
-                {list.map((p) => <ProjectRow key={p.id} project={p} area={a} cards={cardsOf(items, p.id)} listItems={listsOf(hub.data.settings, p.id).flatMap((l) => l.items || [])} onOpen={() => onOpenProject(p.id)} />)}
+                {list.map((p) => <ProjectRow key={p.id} project={p} area={a} cards={cardsOf(items, p.id)} listItems={listsOf(hub.data.settings, p.id).flatMap((l) => l.items || []).filter((i) => !i.heading)} onOpen={() => onOpenProject(p.id)} />)}
               </ul>
               {loose.length > 0 && (
                 <div className="loose">
@@ -63,7 +63,7 @@ export function ProjectsOverview({ hub, areas, projects, entries, areasById, onO
           </button>
           {showArchived && (
             <ul className="project-list">
-              {archived.map((p) => <ProjectRow key={p.id} project={p} area={areasById[p.area]} cards={cardsOf(items, p.id)} listItems={listsOf(hub.data.settings, p.id).flatMap((l) => l.items || [])} onOpen={() => onOpenProject(p.id)} />)}
+              {archived.map((p) => <ProjectRow key={p.id} project={p} area={areasById[p.area]} cards={cardsOf(items, p.id)} listItems={listsOf(hub.data.settings, p.id).flatMap((l) => l.items || []).filter((i) => !i.heading)} onOpen={() => onOpenProject(p.id)} />)}
             </ul>
           )}
         </div>

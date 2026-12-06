@@ -109,4 +109,39 @@ await fs.writeFile('preview/index.html', `<title>note to self</title>
 <div id="root"></div>
 <script>${previewJs.replace(/<\/script/gi, '<\\/script')}</script>
 `);
+// The reMarkable Paper Pro Move app at /eink/: its own page, plain JS, reads hub-data only.
+const einkBundle = async (preview) => (await build({
+  entryPoints: ['src/eink/main.js'],
+  bundle: true,
+  minify: true,
+  write: false,
+  format: 'iife',
+  target: ['safari15', 'chrome100'],
+  define: { __PREVIEW__: String(preview) },
+  loader: { '.js': 'jsx' },
+})).outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
+const einkCss = await fs.readFile('src/eink/eink.css', 'utf8');
+const einkBody = `<section class="devsec" aria-label="note to self"><div class="device" id="device"><div class="screen"><nav class="rail" aria-label="Pages" id="rail"></nav><div class="main" id="emain"></div></div></div></section>`;
+const einkFonts = (dir) => fontFaces.replaceAll('url(fonts/', `url(${dir}`);
+await fs.mkdir(`${OUT}/eink`, { recursive: true });
+await fs.writeFile(`${OUT}/eink/index.html`, `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>note to self</title>
+<link rel="icon" href="../icon-192.png">
+<style>${einkFonts('../fonts/')}${einkCss}</style>
+</head>
+<body>
+${einkBody}
+<script>${await einkBundle(false)}</script>
+</body>
+</html>
+`);
+await fs.writeFile('preview/eink.html', `<title>note to self, e-ink</title>
+<style>${einkFonts('fonts/')}${einkCss}</style>
+${einkBody}
+<script>${await einkBundle(true)}</script>
+`);
 console.log(`Built ${OUT}/ (version ${version}, ${(html.length / 1024).toFixed(0)} KB)`);

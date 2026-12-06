@@ -23,6 +23,8 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.hostname === 'api.github.com') return;
   if (url.origin !== location.origin) return;
+  // The e-ink app at /eink/ is a separate page; leave it alone so it never replaces this app's saved copy.
+  if (url.pathname.includes('/eink/')) return;
 
   // The page itself: always the latest from GitHub when online, the saved copy when offline.
   // (Showing the saved copy first left the app one version behind after every update.)

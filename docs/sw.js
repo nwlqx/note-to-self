@@ -1,6 +1,6 @@
 // Keeps the app and its typeface available offline. Your data is never cached
 // here: it lives in the app's own storage and syncs with GitHub directly.
-const CACHE = 'plans-c66a9a8ca1';
+const CACHE = 'plans-fbfa550ea7';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './apple-touch-icon.png', './fonts/dm-sans.woff2', './fonts/dm-sans-italic.woff2', './fonts/instrument-serif-normal.woff2', './fonts/instrument-serif-italic.woff2', './fonts/caveat.woff2'];
 
 // GitHub Pages lets browsers reuse files for 10 minutes, so fetch past that cache:
@@ -23,6 +23,8 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.hostname === 'api.github.com') return;
   if (url.origin !== location.origin) return;
+  // The e-ink app at /eink/ is a separate page; leave it alone so it never replaces this app's saved copy.
+  if (url.pathname.includes('/eink/')) return;
 
   // The page itself: always the latest from GitHub when online, the saved copy when offline.
   // (Showing the saved copy first left the app one version behind after every update.)

@@ -2951,3 +2951,10 @@ html[data-eink] .content { padding-bottom: calc(150px + env(safe-area-inset-bott
 .nb-open-head { justify-content: flex-start; align-items: center; }
 .nb-open .ink-thumb { max-width: 60rem; }
 .content:has(.nb-open) > .back-home:not(.nb-back) { display: none; }
+
+/* Checklist subtitles (e.g. Clothes, Devices): a small label row between items */
+.plist-items > li.plist-sub { grid-template-columns: 14px minmax(0, 1fr) auto; }
+.plist-items > li.plist-sub:not(:first-child) { margin-top: var(--s2); }
+.plist-sub-text { font-weight: 600; font-size: var(--text-sm); color: var(--ink-soft); padding-inline: 6px 6px; }
+.plist-sub-add { margin: var(--s2) 0 0 18px; }
+.plist-sub-add input { width: 100%; min-height: var(--control-sm); }

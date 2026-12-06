@@ -82,7 +82,7 @@ export function ProjectLists({ hub, project, onOpenCard }) {
 
 // One checklist: how far along it is and the next few things on it, which can be ticked off in place.
 function GlanceList({ l, p, tick, onOpenProject }) {
-  const items = l.items || [];
+  const items = (l.items || []).filter((i) => !i.heading);
   const done = items.filter((i) => i.done).length;
   const next = items.filter((i) => !i.done);
   return (
@@ -187,7 +187,9 @@ export function ChecklistGlance({ hub, projects, areas = [], project = '', hidde
 
 function ListBlock({ hub, list, collapsed, onCollapse, drag, onPointerDown, rowsFor, onOpenCard }) {
   const items = list.items || [];
-  const done = items.filter((i) => i.done).length;
+  // Subtitles (heading: true) sit in the same list so they keep their place, but aren't things to tick.
+  const tasks = items.filter((i) => !i.heading);
+  const done = tasks.filter((i) => i.done).length;
   const [text, setText] = useState('');
   const [renaming, setRenaming] = useState(false);
   const [name, setName] = useState(list.name);
@@ -213,6 +215,15 @@ function ListBlock({ hub, list, collapsed, onCollapse, drag, onPointerDown, rows
     setItems([...items, { id: uid(), text: t, done: false }]);
     setText('');
   };
+  // A sub-list is a heading row (e.g. Clothes); items added after it fall under it.
+  const [subAdding, setSubAdding] = useState(false);
+  const [subName, setSubName] = useState('');
+  const addSub = () => {
+    const t = subName.trim();
+    setSubAdding(false);
+    setSubName('');
+    if (t) setItems([...items, { id: uid(), text: t, heading: true }]);
+  };
   const commitName = () => {
     const n = name.trim();
     setRenaming(false);
@@ -233,11 +244,12 @@ function ListBlock({ hub, list, collapsed, onCollapse, drag, onPointerDown, rows
         ) : (
           <button className="plist-name" onClick={() => onCollapse(!collapsed)}>{list.name}</button>
         )}
-        <span className="plist-count" aria-label={`${done} of ${items.length} done`}>{done}/{items.length}</span>
+        <span className="plist-count" aria-label={`${done} of ${tasks.length} done`}>{done}/{tasks.length}</span>
         <button className="icon-btn plist-more" aria-label={`${list.name} options`} aria-expanded={menu} onClick={() => setMenu((m) => !m)}><Icon name="more" size={16} /></button>
         {menu && (
           <div className="section-menu" role="menu">
             <button role="menuitem" onClick={() => { setMenu(false); setName(list.name); setRenaming(true); }}>Rename</button>
+            <button role="menuitem" onClick={() => { setMenu(false); onCollapse(false); setSubAdding(true); }}>Add sub-list</button>
             {done > 0 && <button role="menuitem" onClick={() => { setMenu(false); setItems(items.map((i) => ({ ...i, done: false }))); }}>Untick all</button>}
             {done > 0 && <button role="menuitem" onClick={() => { setMenu(false); setItems(items.filter((i) => !i.done)); }}>Clear ticked items</button>}
             <ConfirmButton className="danger-item" role="menuitem" confirmText={items.length ? `Delete ${items.length} item${items.length === 1 ? '' : 's'} too` : 'Tap again to delete'}
@@ -245,7 +257,7 @@ function ListBlock({ hub, list, collapsed, onCollapse, drag, onPointerDown, rows
           </div>
         )}
       </div>
-      {items.length > 0 && <span className="plist-bar" aria-hidden="true"><span style={{ width: `${(done / items.length) * 100}%` }} /></span>}
+      {tasks.length > 0 && <span className="plist-bar" aria-hidden="true"><span style={{ width: `${(done / tasks.length) * 100}%` }} /></span>}
 
       {!collapsed && (
         <>
@@ -253,6 +265,17 @@ function ListBlock({ hub, list, collapsed, onCollapse, drag, onPointerDown, rows
             {rows.map(({ c: it, dragging, lineBefore }) => (
               <React.Fragment key={it.id}>
                 {lineBefore && <li className="drop-line" style={{ height: drag.h }} />}
+                {it.heading ? (
+                  <li hidden={dragging || undefined} data-drag-id={it.id} className="plist-sub"
+                    onPointerDown={(e) => onPointerDown(e, { id: it.id, title: it.text, zone, mark: '#' })}
+                    onContextMenu={(e) => e.preventDefault()}>
+                    <span className="plist-grip" aria-hidden="true" title="Drag to reorder"><Icon name="grip" size={14} /></span>
+                    <ItemText value={it.text} label="Sub-list name" className="plist-sub-text" onChange={(t) => setItems(items.map((x) => (x.id === it.id ? { ...x, text: t } : x)))} />
+                    <span className="plist-actions no-drag">
+                      <button className="icon-btn" aria-label={`Remove the ${it.text} heading (its items stay)`} onClick={() => setItems(items.filter((x) => x.id !== it.id))}><Icon name="close" size={15} /></button>
+                    </span>
+                  </li>
+                ) : (
                 <li hidden={dragging || undefined} data-drag-id={it.id} data-done={it.done || undefined}
                   onPointerDown={(e) => onPointerDown(e, { id: it.id, title: it.text, zone, mark: it.done ? '✓' : '○' })}
                   onContextMenu={(e) => e.preventDefault()}>
@@ -268,10 +291,18 @@ function ListBlock({ hub, list, collapsed, onCollapse, drag, onPointerDown, rows
                     <button className="icon-btn" aria-label={`Remove ${it.text}`} onClick={() => setItems(items.filter((x) => x.id !== it.id))}><Icon name="close" size={15} /></button>
                   </span>
                 </li>
+                )}
               </React.Fragment>
             ))}
             {lineAtEnd && <li className="drop-line" style={{ height: drag.h }} />}
           </ul>
+          {subAdding && (
+            <div className="plist-sub-add">
+              <input autoFocus className="plist-sub-text" value={subName} placeholder="Sub-list name, e.g. Clothes" aria-label={`New sub-list in ${list.name}`}
+                onChange={(e) => setSubName(e.target.value)} onBlur={addSub}
+                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addSub(); } if (e.key === 'Escape') { e.stopPropagation(); setSubName(''); setSubAdding(false); } }} />
+            </div>
+          )}
           <div className="check-add plist-add">
             <span className="check-add-mark" aria-hidden="true"><Icon name="plus" size={16} /></span>
             <input value={text} placeholder="Add an item" aria-label={`Add to ${list.name}`}
@@ -285,11 +316,11 @@ function ListBlock({ hub, list, collapsed, onCollapse, drag, onPointerDown, rows
 }
 
 // Item text edits in place and saves when you leave the field.
-function ItemText({ value, onChange }) {
+function ItemText({ value, onChange, label = 'List item', className = '' }) {
   const [v, setV] = useState(value);
   useEffect(() => setV(value), [value]);
   return (
-    <input className="plist-text no-drag" value={v} aria-label="List item"
+    <input className={`plist-text no-drag ${className}`} value={v} aria-label={label}
       onChange={(e) => setV(e.target.value)}
       onBlur={() => { const t = v.trim(); if (t && t !== value) onChange(t); else setV(value); }}
       onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />

@@ -302,7 +302,7 @@ export const listsOf = (settings, projectId) => (settings?.lists || []).filter((
 // Progress for a project counts its cards and the items on its lists.
 export function projectProgress(projectId, items, settings) {
   const cards = (items || []).filter((c) => !c.deleted && c.projectId === projectId);
-  const listItems = listsOf(settings, projectId).flatMap((l) => l.items || []);
+  const listItems = listsOf(settings, projectId).flatMap((l) => l.items || []).filter((i) => !i.heading);
   return {
     cards,
     total: cards.length + listItems.length,

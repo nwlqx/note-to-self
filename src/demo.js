@@ -1,7 +1,7 @@
 // Sample data for trying the app without connecting GitHub.
 import { addDays, todayKey, startOfWeek, nowIso } from './model.js';
 
-export const DEMO_VERSION = 18;
+export const DEMO_VERSION = 19;
 
 export function demoData() {
   const t = todayKey();
@@ -76,11 +76,16 @@ export function demoData() {
     { id: 'work:offsite:' + w, calendar: 'work', title: 'Team offsite', allDay: true, start: addDays(w, 23), end: addDays(w, 23) },
   ];
   // ---------- project lists ----------
-  const li = (pre, arr) => arr.map(([text, done], i) => ({ id: `${pre}-${i}`, text, done: !!done }));
+  // '# Name' makes a subtitle
+  const li = (pre, arr) => arr.map(([text, done], i) => (text.startsWith('# ')
+    ? { id: `${pre}-${i}`, text: text.slice(2), heading: true }
+    : { id: `${pre}-${i}`, text, done: !!done }));
   const lists = [
     { id: 'l-pack', projectId: 'p-korea', name: 'Packing', order: 0, updatedAt: ts, items: li('pk', [
-      ['Thermal innerwear', true], ['Winter coat', true], ['Gloves and beanie'], ['Hand warmers'], ['Moisturiser and lip balm'],
-      ['Travel adaptor (type C/F)', true], ['Laptop and charger'], ['Sketchbook'], ['Comfortable walking shoes'], ['Dressier pair of shoes'],
+      ['# Clothes'], ['Thermal innerwear', true], ['Winter coat', true], ['Gloves and beanie'], ['Comfortable walking shoes'], ['Dressier pair of shoes'],
+      ['# Devices'], ['Travel adaptor (type C/F)', true], ['Laptop and charger'],
+      ['# Toiletries'], ['Moisturiser and lip balm'], ['Hand warmers'],
+      ['# Other'], ['Sketchbook'],
     ]) },
     { id: 'l-docs', projectId: 'p-korea', name: 'Documents', order: 1, updatedAt: ts, items: li('dc', [
       ['Passport (renewed)'], ['Yonsei acceptance letter', true], ['Travel insurance certificate', true], ['K-ETA approval'], ['Accommodation booking'],

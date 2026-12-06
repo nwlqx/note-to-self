@@ -331,7 +331,8 @@ function checklistsHTML(p) {
     if (all.some((i) => i.heading)) {
       const groups = [];
       all.forEach((i) => { if (i.heading) groups.push({ name: i.text, items: [] }); else { if (!groups.length) groups.push({ name: '', items: [] }); groups[groups.length - 1].items.push(i); } });
-      return `<section class="pj-list">${head}<div class="pj-groups">${groups.map((g) => `<section class="pj-group">${g.name ? `<h5>${esc(g.name)}</h5>` : ''}${g.items.length ? `<ul>${g.items.map((i) => row(i)).join('')}</ul>` : ''}</section>`).join('')}</div></section>`;
+      // one column per sub-list (in portrait, at most 3 across, then they wrap)
+      return `<section class="pj-list has-groups">${head}<div class="pj-groups" style="--n:${groups.length};--np:${Math.min(groups.length, 3)}">${groups.map((g) => `<section class="pj-group">${g.name ? `<h5>${esc(g.name)}</h5>` : ''}${g.items.length ? `<ul>${g.items.map((i) => row(i)).join('')}</ul>` : ''}</section>`).join('')}</div></section>`;
     }
     // A lone list flows into 3 columns (2 in portrait): mark where each column ends, so it can break there and drop the last line.
     const r3 = Math.ceil(items.length / 3), r2 = Math.ceil(items.length / 2);

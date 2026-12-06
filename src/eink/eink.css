@@ -517,3 +517,12 @@ input{-webkit-user-select:text;user-select:text}
 .pj-list:only-child .pj-groups ul{display:flex;columns:auto}
 .pj-list:only-child .pj-groups li{border-bottom:calc(1.5*var(--u)) solid var(--strong)}
 .pj-list .pj-groups li:last-child,.pj-list:only-child .pj-groups li:last-child{border-bottom:0}
+/* A list with sub-lists takes the full width, one column per sub-list, split by rules */
+.pj-lgrid > .pj-list.has-groups{grid-column:1/-1}
+.pj-list.has-groups .pj-groups{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:calc(28*var(--u)) 0;align-items:stretch}
+.portrait .pj-list.has-groups .pj-groups{grid-template-columns:repeat(var(--np),minmax(0,1fr))}
+.pj-list.has-groups .pj-group{padding:0 calc(28*var(--u));border-left:calc(1.5*var(--u)) solid var(--strong)}
+.device:not(.portrait) .pj-list.has-groups .pj-group:first-child,.portrait .pj-list.has-groups .pj-group:nth-child(3n+1){padding-left:0;border-left:0}
+.pj-list.has-groups .pj-groups ul{display:flex;columns:auto}
+.pj-list.has-groups .pj-groups li{border-bottom:calc(1.5*var(--u)) solid var(--strong)}
+.pj-list.has-groups .pj-groups li:last-child{border-bottom:0}
